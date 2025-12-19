@@ -1,37 +1,43 @@
-{ config, pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
 {
   services.clamav = {
-    # 1. Background Scanner (clamd)
     daemon.enable = true;
     daemon.settings = {
-      LogFile = "/var/log/clamav/clamd.log";
+      User = lib.mkForce "root";
+      LocalSocketGroup = "root";
+      LocalSocketMode = "660";
+
+      # Use syslog instead of a file to avoid "directory not found" issues
+      # This sends logs to 'journalctl -u clamav-daemon'
+      LogSyslog = true;
       LogTime = true;
+
       HeuristicScanPrecedence = true;
       StructuredDataDetection = true;
 
-      # Real-time On-Access Settings
+      # Real-time Settings (Updated for 1.4.x)
       OnAccessMaxFileSize = "50M";
       OnAccessIncludePath = [ "/home/marek/Downloads" ];
       OnAccessPrevention = true;
-      ScanOnOpen = true;
-      ScanOnWrite = true;
+      OnAccessExcludeUname = lib.mkForce "root";
     };
 
-    # 2. Enable the Real-time Protection Client
-    clamonacc.enable = true; # Simply enable it; Nix handles the flags
+    clamonacc.enable = true;
 
-    # 3. Database Updater (freshclam)
     updater = {
       enable = true;
       interval = "hourly";
     };
   };
 
-  # 4. AppArmor Hardening
+  # Ensure the run directory exists for the socket
+  systemd.tmpfiles.rules = [
+    "d /run/clamav 0755 root root -"
+  ];
+
   security.apparmor.enable = true;
 
-  # 5. Daily Automated Scan (3 AM)
   systemd.services.clamav-daily-scan = {
     description = "Trigger ClamAV scan on /home";
     script = "${pkgs.clamav}/bin/clamdscan --multiscan --no-summary --quiet /home/marek";
