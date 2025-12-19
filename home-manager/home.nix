@@ -59,6 +59,9 @@
     ## 🛠️ Misc Utilities
     quickemu
     tldr
+
+    ## 3D Print
+    orca-slicer
   ];
 
   # 2. VSCodium Managed Configuration (Modern "Profiles" syntax)
