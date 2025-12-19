@@ -11,6 +11,7 @@
       ./modules/hardware/udev.nix
       ./modules/system/pipewire.nix
       ./modules/system/bluetooth.nix
+      ./modules/system/clamav.nix
     ];
 
   nixpkgs.config.allowUnfree = true;
