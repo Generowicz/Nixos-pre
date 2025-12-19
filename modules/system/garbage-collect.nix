@@ -1,23 +1,20 @@
 { config, lib, pkgs, ... }:
 
-# This module does not define its own options, it simply enforces a specific configuration.
-# For a more advanced module, you would turn these hardcoded values into configurable options.
-
 {
-  # 1. Configuration Implementation
   config = {
-    # Set the garbage collection parameters as specified by the user's input.
+    # Optimise the store by hard-linking identical files to save space
+    nix.settings.auto-optimise-store = true;
+
+    # Automated Garbage Collection
     nix.gc = {
-      # Enable automatic garbage collection
       automatic = true;
-
-      # Set the frequency for the systemd timer
-      # This corresponds to the 'OnCalendar' setting for the nix-gc.timer unit.
       dates = "weekly";
-
-      # Set the options passed to the 'nix-store --gc' command.
-      # This cleans up older generations and limits the number of symlinks deleted.
-      options = "--delete-older-than 30d --max-delete-links 5";
+      # Deletes generations older than 30 days
+      options = "--delete-older-than 30d";
     };
+
+    # Boot Menu Safety:
+    # Only keep the 10 most recent generations in the systemd-boot menu.
+    boot.loader.systemd-boot.configurationLimit = 10;
   };
 }

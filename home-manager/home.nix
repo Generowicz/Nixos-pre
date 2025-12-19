@@ -1,45 +1,36 @@
 { config, pkgs, ... }:
 
 {
-  # Home Manager needs a bit of information about you and the paths it should
-  # manage.
+  # Home Manager needs a bit of information about you and the paths it should manage.
   home.username = "marek";
   home.homeDirectory = "/home/marek";
 
-  # This value determines the Home Manager release that your configuration is
-  # compatible with. This helps avoid breakage when a new Home Manager release
-  # introduces backwards incompatible changes.
-  #
-  # You should not change this value, even if you update Home Manager. If you do
-  # want to update the value, then make sure to first check the Home Manager
-  # release notes.
-  home.stateVersion = "25.11"; # Please read the comment before changing.
-  nixpkgs.config.allowUnfree = true;
-  # The home.packages option allows you to install Nix packages into your
-  # environment.
-  home.packages = with pkgs; [
+  # Do not change this value.
+  home.stateVersion = "25.11";
 
-         ## 🌐 Browsers
+  # 1. Packages
+  home.packages = with pkgs; [
+    ## 🌐 Browsers
     firefox
     brave
-    # Vivaldi with Plasma 6 Fix
-    (vivaldi.overrideAttrs
-      (oldAttrs: {
+    (vivaldi.overrideAttrs (oldAttrs: {
         dontWrapQtApps = false;
         dontPatchELF = true;
         nativeBuildInputs = oldAttrs.nativeBuildInputs ++ [pkgs.kdePackages.wrapQtAppsHook];
-      }))
+    }))
 
     ## 💻 Development & Editors
     git
-    vscodium
+    # vscodium is managed via programs.vscode below
     rlwrap
 
     ## 🖥️ System & CLI Tools
-    kitty         # Terminal Emulator
-    direnv        # Environment switcher
-    btop          # Resource monitor (modern)
-    htop          # Resource monitor (classic)
+    kitty
+    direnv
+    btop
+    htop
+    pay-respects
+    nix-index
 
     ## 🔍 File and Search Utilities
     ripgrep
@@ -59,15 +50,6 @@
     slack
     element-desktop
 
-    ## 🕹️ Gaming (Currently set aside, but included for completeness)
-    # steam
-    # lutris
-    # heroic
-    # proton-ge-bin
-    # gamemode
-    # mangohud
-    # protontricks
-
     ## 💼 Productivity & Office
     libreoffice
 
@@ -77,61 +59,89 @@
     ## 🛠️ Misc Utilities
     quickemu
     tldr
-
-    # # Adds the 'hello' command to your environment. It prints a friendly
-    # # "Hello, world!" when run.
-    # pkgs.hello
-
-    # # It is sometimes useful to fine-tune packages, for example, by applying
-    # # overrides. You can do that directly here, just don't forget the
-    # # parentheses. Maybe you want to install Nerd Fonts with a limited number of
-    # # fonts?
-    # (pkgs.nerdfonts.override { fonts = [ "FantasqueSansMono" ]; })
-
-    # # You can also create simple shell scripts directly inside your
-    # # configuration. For example, this adds a command 'my-hello' to your
-    # # environment:
-    # (pkgs.writeShellScriptBin "my-hello" ''
-    #   echo "Hello, ${config.home.username}!"
-    # '')
   ];
 
-  # Services Configuration KDE Connect
-#  services.kdeconnect.enable = true;
-
-  # Home Manager is pretty good at managing dotfiles. The primary way to manage
-  # plain files is through 'home.file'.
-  home.file = {
-    # # Building this configuration will create a copy of 'dotfiles/screenrc' in
-    # # the Nix store. Activating the configuration will then make '~/.screenrc' a
-    # # symlink to the Nix store copy.
-    # ".screenrc".source = dotfiles/screenrc;
-
-    # # You can also set the file content immediately.
-    # ".gradle/gradle.properties".text = ''
-    #   org.gradle.console=verbose
-    #   org.gradle.daemon.idletimeout=3600000
-    # '';
+  # 2. VSCodium Managed Configuration (Modern "Profiles" syntax)
+  programs.vscode = {
+    enable = true;
+    package = pkgs.vscodium;
+    profiles.default = {
+      extensions = with pkgs.vscode-extensions; [
+        bbenoist.nix
+        jnoortheen.nix-ide
+        catppuccin.catppuccin-vsc
+        pkief.material-icon-theme
+        mkhl.direnv
+      ];
+      userSettings = {
+        "workbench.colorTheme" = "Catppuccin Macchiato";
+        "workbench.iconTheme" = "material-icon-theme";
+        "editor.fontFamily" = "'JetBrainsMono Nerd Font', 'monospace'";
+        "editor.fontSize" = 14;
+        "editor.fontLigatures" = true;
+        "window.titleBarStyle" = "custom";
+        "files.autoSave" = "onFocusChange";
+        "explorer.confirmDelete" = false;
+        "nix.enableLanguageServer" = true;
+        "nix.serverPath" = "nil";
+      };
+    };
   };
 
-  # Home Manager can also manage your environment variables through
-  # 'home.sessionVariables'. These will be explicitly sourced when using a
-  # shell provided by Home Manager. If you don't want to manage your shell
-  # through Home Manager then you have to manually source 'hm-session-vars.sh'
-  # located at either
-  #
-  #  ~/.nix-profile/etc/profile.d/hm-session-vars.sh
-  #
-  # or
-  #
-  #  ~/.local/state/nix/profiles/profile/etc/profile.d/hm-session-vars.sh
-  #
-  # or
-  #
-  #  /etc/profiles/per-user/marek/etc/profile.d/hm-session-vars.sh
-  #
+  # 3. Shell Configuration (Bash)
+  programs.bash = {
+    enable = true;
+    shellAliases = {
+      # Modern replacements
+      ls = "eza --icons --git";
+      ll = "eza -lh --icons --git";
+      la = "eza -a --icons --git";
+      cat = "bat";
+      # Workflow Shortcuts
+      nconf = "cd ~/nixos-config && codium home-manager/home.nix";
+      sconf = "cd ~/nixos-config && sudo nano configuration.nix";
+      rebuild = "sudo nixos-rebuild switch --flake ~/nixos-config#nixos";
+    };
+    initExtra = ''
+      # Initialize pay-respects (provides 'f' alias)
+      eval "$(pay-respects bash)"
+    '';
+  };
+
+  # 4. Git Configuration (Modern "Settings" syntax)
+  programs.git = {
+    enable = true;
+    settings = {
+      user = {
+        name = "Marek Generowicz";
+        email = "Marek.Generowicz+nixos-git@protonmail.com";
+      };
+      init.defaultBranch = "master";
+      pull.rebase = true;
+    };
+  };
+
+  # 5. Kitty Terminal Configuration
+  programs.kitty = {
+    enable = true;
+    font.name = "JetBrainsMono Nerd Font";
+    font.size = 11;
+    settings = {
+      scrollback_lines = 10000;
+      enable_audio_bell = false;
+      update_check_interval = 0;
+    };
+  };
+
+  # 6. Direnv (Auto-load Nix environments)
+  programs.direnv = {
+    enable = true;
+    nix-direnv.enable = true;
+  };
+
+  # 7. Environment Variables
   home.sessionVariables = {
-    # EDITOR = "emacs";
+    EDITOR = "nano";
   };
 
   # Let Home Manager install and manage itself.
