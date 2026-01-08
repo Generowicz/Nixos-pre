@@ -1,5 +1,12 @@
 { config, pkgs, ... }:
 
+let
+  # Common extension IDs for Chromium-based browsers (Brave, Vivaldi)
+  walletExtensions = [
+    { id = "nkbihfbeogaeaoehlefnkodbefgpgknn"; } # MetaMask
+    { id = "acmacodlbocakomhpldnhiandclebmge"; } # Rabby Wallet
+  ];
+in
 {
   # Home Manager needs a bit of information about you and the paths it should manage.
   home.username = "marek";
@@ -11,7 +18,7 @@
   # 1. Packages
   home.packages = with pkgs; [
     ## 🌐 Browsers
-    firefox
+    # Firefox is managed via programs.firefox below
     brave
     (vivaldi.overrideAttrs (oldAttrs: {
         dontWrapQtApps = false;
@@ -64,7 +71,34 @@
     orca-slicer
   ];
 
-  # 2. VSCodium Managed Configuration (Modern "Profiles" syntax)
+  # --- Browser Managed Configurations ---
+
+  # Brave Configuration
+  programs.brave = {
+    enable = true;
+    extensions = walletExtensions;
+  };
+
+  # Firefox Configuration (Handles installation and extensions)
+  programs.firefox = {
+    enable = true;
+    policies = {
+      ExtensionSettings = {
+        # MetaMask
+        "webextension@metamask.io" = {
+          installation_mode = "force_installed";
+          install_url = "https://addons.mozilla.org/firefox/downloads/latest/ether-metamask/latest.xpi";
+        };
+        # Rabby Wallet
+        "rabby@rabby.io" = {
+          installation_mode = "force_installed";
+          install_url = "https://addons.mozilla.org/firefox/downloads/latest/rabby-wallet/latest.xpi";
+        };
+      };
+    };
+  };
+
+  # 2. VSCodium Managed Configuration
   programs.vscode = {
     enable = true;
     package = pkgs.vscodium;
@@ -111,7 +145,7 @@
     '';
   };
 
-  # 4. Git Configuration (Modern "Settings" syntax)
+  # 4. Git Configuration
   programs.git = {
     enable = true;
     settings = {
@@ -136,7 +170,7 @@
     };
   };
 
-  # 6. Direnv (Auto-load Nix environments)
+  # 6. Direnv
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;

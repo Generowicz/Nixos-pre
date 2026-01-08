@@ -17,6 +17,17 @@
   nixpkgs.config.allowUnfree = true;
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
+  # --- GLOBAL BROWSER POLICIES ---
+  # This forces extensions into Brave and Vivaldi simultaneously
+  programs.chromium = {
+    enable = true;
+    extensions = [
+      "nkbihfbeogaeaoehlefnkodbefgpgknn" # MetaMask
+      "acmacodlbocakomhpldnhiandclebmge" # Rabby Wallet
+    ];
+  };
+  # -------------------------------
+
   # Use the systemd-boot EFI boot loader.
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
